@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Release page test</title>
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;align-content:center;justify-items:center;padding:24px;background:#07130d;color:#fff;font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}form{width:min(420px,100%);display:grid;gap:16px}h1{font-size:34px;line-height:1.1;margin:0;font-weight:600}p{margin:0;color:#cfe3d8}label{display:grid;gap:6px;font-size:14px;color:#cfe3d8}input{font:inherit;padding:11px 12px;border-radius:8px;border:1px solid #3c5a4b;background:#fff;color:#111;width:100%}input:focus-visible,button:focus-visible{outline:3px solid #3ddc97;outline-offset:2px}button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:8px;background:#00a862;color:#04120b;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#m{min-height:1.5em;color:#ffb4a8}</style></head>
+<body><form id="f"><h1>Release page test</h1><p>Enter your name and the test password you received.</p><label>Your name<input id="n" autocomplete="name" maxlength="60" required></label><label>Test password<input id="p" type="password" autocomplete="current-password" required></label><button id="b">Open test page</button><p id="m" role="alert"></p></form>
+<script>
+(() => { const $ = i => document.getElementById(i), SS = sessionStorage, m = t => $('m').textContent = t; try { $('n').value = localStorage.getItem('reltest.name') || '' } catch (e) {}
+  if (!(window.crypto && crypto.subtle && window.DecompressionStream)) { m('This browser is too old for the test page. Use a current Edge or Chrome.'); $('b').disabled = true; return }
+  const run = async (name, pw, auto) => { $('b').disabled = true; m(''); $('b').textContent = 'Opening…';
+    try { let r; try { r = await fetch('app.bin?v=debd508e6e'); if (!r.ok) throw 0 } catch (e) { throw new Error('The test page could not be loaded. Check the network and try again.') }
+      const u = new Uint8Array(await r.arrayBuffer()), k0 = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim()), 'PBKDF2', false, ['deriveKey']), k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: u.slice(0, 16), iterations: 600000 }, k0, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      let z; try { z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(16, 28) }, k, u.slice(28)) } catch (e) { throw new Error('Wrong password. Check it and try again.') }
+      const o = JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); try { localStorage.setItem('reltest.name', name); SS.setItem('reltest', JSON.stringify([name, pw])) } catch (e) {}
+      window.__SEED = { docs: o.docs, pics: o.pics, name }; window.__DATA = URL.createObjectURL(new Blob([o.data], { type: 'application/json' })); document.open(); document.write(o.html); document.close()
+    } catch (e) { $('b').disabled = false; $('b').textContent = 'Open test page'; try { SS.removeItem('reltest') } catch (x) {} m(e.message || 'Could not open the page.'); if (!auto) $('p').focus() } };
+  $('f').onsubmit = e => { e.preventDefault(); run($('n').value.trim() || 'Tester', $('p').value) };
+  try { const s = JSON.parse(SS.getItem('reltest') || 'null'); if (s) { $('n').value = s[0]; run(s[0], s[1], 1) } } catch (e) {}
+})();
+</script></body></html>
